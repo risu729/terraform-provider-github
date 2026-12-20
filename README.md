@@ -43,3 +43,44 @@ all earlier patches. Each patch must apply with its index checked.
   `sha_pinning_required = false`. Omitting the field preserves the remote policy.
 - `github_actions_repository_access_level` populates the repository name when
   importing private workflow access.
+
+## Additional repository settings
+
+Every resource takes `repository` (name without owner). Import by that same
+name. The provider stores the numeric repository ID and checks it before
+writing. Removing a binding leaves the remote setting unchanged. Change
+the configured value explicitly to change the policy.
+
+| Resource | Required settings | Applies to |
+| --- | --- | --- |
+| `github_repository_immutable_releases` | `enabled` | Public and private |
+| `github_repository_private_vulnerability_reporting` | `enabled` | Active public |
+| `github_actions_repository_artifact_and_log_retention` | `days` | Public and private |
+| `github_actions_repository_fork_pr_contributor_approval` | `approval_policy` | Public |
+| `github_actions_repository_private_fork_workflows` | See below | Private |
+
+Set all four private workflow booleans explicitly. They are
+`run_workflows_from_fork_pull_requests`, `send_write_tokens_to_workflows`,
+`send_secrets_and_variables` and `require_approval_for_fork_pr_workflows`.
+These settings affect untrusted contributions. Review any permission increase
+independently.
+
+Adopt an existing 90-day retention policy with the following configuration.
+
+```hcl
+resource "github_actions_repository_artifact_and_log_retention" "example" {
+  repository = "example"
+  days       = 90
+}
+
+import {
+  to = github_actions_repository_artifact_and_log_retention.example
+  id = "example"
+}
+```
+
+Match the current value during import. GitHub only allows changes to active
+repositories. Before archiving or changing visibility, remove bindings for
+settings that will become unavailable. An unexpected error reading a setting
+stops refresh. For HTTP 422 on a visibility-specific setting, the provider
+checks repository identity and eligibility before clearing a stale binding.
