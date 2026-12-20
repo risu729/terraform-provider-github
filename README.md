@@ -3,8 +3,10 @@
 This independent distribution builds a single `risu729/github` provider from
 [the upstream GitHub provider](https://github.com/integrations/terraform-provider-github).
 It includes upstream resources and applies a small, ordered patch series.
-The source address identifies this distribution. Use a verified local mirror
-for installation.
+Use the source address `risu729/github` with an OpenTofu
+[network mirror](https://opentofu.org/docs/internals/provider-network-mirror-protocol/)
+at `https://tofu.takuk.me/`. Include only `risu729/github` in the mirror and
+exclude it from direct installation. Commit the verified provider lock file.
 
 ## Development
 
@@ -47,8 +49,10 @@ release job receives Contents write. It uses the built-in GitHub token to
 create the tag and publish the release. Pull requests never publish.
 
 Each release contains five provider ZIPs, one for each supported target
-(Linux and macOS on amd64 and arm64, Windows on amd64), and one
-`terraform-provider-github_VERSION_SHA256SUMS` file. Each ZIP contains the
+(Linux and macOS on amd64 and arm64, Windows on amd64), a
+`terraform-provider-github_VERSION_SHA256SUMS` file and `index.json`. The index
+lists the stable releases for OpenTofu network mirrors. Reserve stable version tags
+for published builds. Each ZIP contains the
 license and `terraform-provider-github_vVERSION` with `.exe` on Windows.
 Use the version without its `v` prefix in the provider constraint.
 
