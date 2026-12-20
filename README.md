@@ -11,31 +11,31 @@ exclude it from direct installation. Commit the verified provider lock file.
 ## Development
 
 Install [mise](https://mise.jdx.dev/), review the configuration and run
-`mise trust`, `mise install`, `mise run fix`, `mise run check` and `mise run test`.
-[hk](hk.pkl) uses its built-in golangci-lint formatter on the tracked Go
-overlay and [hk-config](https://github.com/risu729/hk-config) to validate the
-[configuration](.golangci.yml). The built-in lint command runs in the
-reconstructed module with findings limited to the diff from the exact upstream
-commit. Fix patch findings in the patch itself. The formatter never rewrites
-the temporary module. The test builds the binary and runs the upstream
+`mise trust`, `mise install`, `mise run fix`, `mise run check` and
+`mise run test`. [hk](hk.pkl) uses its built-in golangci-lint formatter on the
+tracked Go overlay and [hk-config](https://github.com/risu729/hk-config) to
+validate the [configuration](.golangci.yml). The built-in lint command runs in
+the reconstructed module with findings limited to the diff from the exact
+upstream commit. Fix patch findings in the patch itself. The formatter never
+rewrites the temporary module. The test builds the binary and runs the upstream
 unit suite and regression tests. The upstream acceptance suite creates real
 resources and needs a dedicated environment.
 
 [upstream.lock](upstream.lock) pins a full commit SHA from upstream `main`.
-[Renovate](.github/renovate.json) checks for a newer commit on Mondays (UTC).
-It opens or updates a PR for review. Automatic merging is disabled for this pin.
+[Renovate](.github/renovate.json) checks for a newer commit on Mondays (UTC). It
+opens or updates a PR for review. Automatic merging is disabled for this pin.
 For an urgent fix, update the SHA in a separate PR or adjust the pending update.
 Builds use the pinned commit even if upstream moves.
 [The build script](scripts/provider.sh) fetches and verifies the commit, applies
-[patches](patches/) in filename order and adds new Go files from `overlay/github`
-when present. It leaves the upstream module graph intact. Only the Git object
-cache persists between runs.
+[patches](patches/) in filename order and adds new Go files from
+`overlay/github` when present. It leaves the upstream module graph intact. Only
+the Git object cache persists between runs.
 
 When updating upstream, review the intervening changes and check each patch
-against the candidate commit. Drop fixes covered upstream and rerun the regression
-tests. Keep additive Go files separate from edits to upstream files. Generate
-patches with `git -c diff.suppressBlankEmpty=true diff` against the tree after
-all earlier patches. Each patch must apply with its index checked.
+against the candidate commit. Drop fixes covered upstream and rerun the
+regression tests. Keep additive Go files separate from edits to upstream files.
+Generate patches with `git -c diff.suppressBlankEmpty=true diff` against the
+tree after all earlier patches. Each patch must apply with its index checked.
 
 ## Publishing
 
@@ -48,13 +48,13 @@ automatically after merge. The first release is `v1.0.0`. Only the
 release job receives Contents write. It uses the built-in GitHub token to
 create the tag and publish the release. Pull requests never publish.
 
-Each release contains five provider ZIPs, one for each supported target
-(Linux and macOS on amd64 and arm64, Windows on amd64), a
+Each release contains five provider ZIPs, one for each supported target (Linux
+and macOS on amd64 and arm64, Windows on amd64), a
 `terraform-provider-github_VERSION_SHA256SUMS` file and `index.json`. The index
-lists the stable releases for OpenTofu network mirrors. Reserve stable version tags
-for published builds. Each ZIP contains the
-license and `terraform-provider-github_vVERSION` with `.exe` on Windows.
-Use the version without its `v` prefix in the provider constraint.
+lists the stable releases for OpenTofu network mirrors. Reserve stable version
+tags for published builds. Each ZIP contains the license and
+`terraform-provider-github_vVERSION` with `.exe` on Windows. Use the version
+without its `v` prefix in the provider constraint.
 
 For local tests, install Info-ZIP `zip` and `unzip`. The test task packages
 a Linux amd64 build. Run `mise exec -- scripts/provider.sh package 1.0.0`
