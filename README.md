@@ -15,14 +15,18 @@ from the exact upstream commit. The test builds the binary and runs the upstream
 unit suite and regression tests. The upstream acceptance suite creates real
 resources and needs a dedicated environment.
 
-[upstream.lock](upstream.lock) pins a release tag and the commit it resolves to.
+[upstream.lock](upstream.lock) pins a full commit SHA from upstream `main`.
+[Renovate](.github/renovate.json) checks for a newer commit on Mondays (UTC).
+It opens or updates a PR for review. Automatic merging is disabled for this pin.
+For an urgent fix, update the SHA in a separate PR or adjust the pending update.
+Builds use the pinned commit even if upstream moves.
 [The build script](scripts/provider.sh) fetches and verifies the commit, applies
 [patches](patches/) in filename order and adds new Go files from `overlay/github`
 when present. It leaves the upstream module graph intact. Only the Git object
 cache persists between runs.
 
 When updating upstream, review the intervening changes and check each patch
-against the new release. Drop fixes covered upstream and rerun the regression
+against the candidate commit. Drop fixes covered upstream and rerun the regression
 tests. Keep additive Go files separate from edits to upstream files. Generate
 patches with `git -c diff.suppressBlankEmpty=true diff` against the tree after
 all earlier patches. Each patch must apply with its index checked.
