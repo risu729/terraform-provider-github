@@ -12,8 +12,8 @@ name: CI
 concurrency:
   group: >-
     ${{ github.workflow }}-${{ case(github.event_name == 'pull_request',
-    github.event.pull_request.number, github.ref) }}
-  cancel-in-progress: true
+    github.event.pull_request.number, github.event_name) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions: {}
 defaults:
   run:
@@ -55,3 +55,30 @@ jobs:
           version: 2026.12.12
       - name: Run tests
         run: mise run test
+  release:
+    name: Release
+    needs:
+      - lint
+      - test
+    if: >-
+      ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      github.repository == 'risu729/terraform-provider-github' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    permissions:
+      contents: write # Create the version tag and publish GitHub Release assets.
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0 # semantic-release analyzes all commits since the last release.
+          persist-credentials: false
+      - name: Install mise
+        uses: jdx/mise-action@v5.6.2
+        with:
+          version: 2026.12.12
+          cache: false
+      - name: Publish provider
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: semantic-release

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
+  "plugins": ["import", "jsdoc", "node", "oxc", "promise", "unicorn"],
+  "rules": {
+    // semantic-release runs in Node and invokes the existing provider build.
+    "import/no-nodejs-modules": ["error", { "allow": ["node:child_process", "node:util"] }],
+    // Use one default plugin export. The restriction category also forbids named exports.
+    "import/no-default-export": "allow"
+  },
+  "categories": {
+    "correctness": "error",
+    "nursery": "error",
+    "pedantic": "error",
+    "perf": "error",
+    "restriction": "error",
+    "style": "error",
+    "suspicious": "error"
+  }
+}

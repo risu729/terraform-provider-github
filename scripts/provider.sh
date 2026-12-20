@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# The public source build never needs the release credential.
+unset GITHUB_TOKEN GH_TOKEN
 root=$(git rev-parse --show-toplevel)
 cd "${root}"
+commit=$(git rev-parse HEAD)
 # Hooks export checkout-specific Git variables. Do not apply them to the upstream clone.
 unset GIT_DIR GIT_COMMON_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
 export LC_ALL=C GOTOOLCHAIN=local GOWORK=off
@@ -44,6 +47,36 @@ for file in "${root}"/overlay/github/*.go; do
 	git add "${destination}"
 done
 
+# Match the provider registry layout. Normalize modes and timestamps so the
+# same commit and toolchain produce the same archives on clean runners.
+package() {
+	local version=$1 out=$2
+	shift 2
+	[[ ${version} =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+	local base="terraform-provider-github_${version}" target exe
+	export CGO_ENABLED=0 TZ=UTC
+	mkdir "${out}"
+	cp "${root}/LICENSE" .
+	chmod 0644 LICENSE
+	touch -t 200001010000.00 LICENSE
+	for target in "$@"; do
+		exe="terraform-provider-github_v${version}"
+		if [[ ${target} == windows_* ]]; then
+			exe+=.exe
+		fi
+		GOOS="${target%_*}" GOARCH="${target#*_}" go build -mod=readonly -trimpath -buildvcs=false \
+			-ldflags "-s -w -X main.version=${version} -X main.commit=${commit}" -o "${exe}" .
+		chmod 0755 "${exe}"
+		touch -t 200001010000.00 "${exe}"
+		zip -q -X -T "${out}/${base}_${target}.zip" "${exe}" LICENSE
+	done
+	(
+		cd "${out}"
+		sha256sum "${base}"_*.zip >"${base}_SHA256SUMS"
+		sha256sum --check "${base}_SHA256SUMS"
+	)
+}
+
 case ${1:-} in
 fix)
 	files=("${root}"/overlay/github/*.go)
@@ -56,12 +89,15 @@ check)
 	golangci-lint run --allow-serial-runners --timeout=7m --config "${root}/.golangci.yml" --new-from-rev=HEAD --modules-download-mode=readonly ./...
 	;;
 test)
-	unset TF_ACC GITHUB_TOKEN GH_TOKEN
+	unset TF_ACC
 	CGO_ENABLED=0 go test -mod=readonly -skip '^TestAcc' -count=1 ./...
-	go build -mod=readonly -o "${tree}/provider" .
+	package 0.0.0 "${tree}/sample" linux_amd64
+	;;
+package)
+	package "$2" "${root}/work/release" linux_amd64 linux_arm64 darwin_amd64 darwin_arm64 windows_amd64
 	;;
 *)
-	echo "Expected check, fix or test" >&2
+	echo "Expected check, fix, test or package" >&2
 	exit 2
 	;;
 esac
