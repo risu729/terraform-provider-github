@@ -91,7 +91,8 @@ check)
 	;;
 test)
 	unset TF_ACC
-	CGO_ENABLED=0 go test -mod=readonly -skip '^TestAcc' -count=1 ./...
+	# Upstream HTTP-date tests use local wall time with a GMT suffix.
+	TZ=UTC CGO_ENABLED=0 go test -mod=readonly -skip '^TestAcc' -count=1 ./...
 	package 0.0.0 "${tree}/sample" linux_amd64
 	;;
 package)

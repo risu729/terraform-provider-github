@@ -1,8 +1,8 @@
 diff --git a/github/resource_github_repository.go b/github/resource_github_repository.go
-index fef9483c..53954646 100644
+index 0be93686..d1b319a6 100644
 --- a/github/resource_github_repository.go
 +++ b/github/resource_github_repository.go
-@@ -785,6 +785,19 @@ func resourceGithubRepositoryCreate(ctx context.Context, d *schema.ResourceData,
+@@ -788,6 +788,19 @@ func resourceGithubRepositoryCreate(ctx context.Context, d *schema.ResourceData,
  	return resourceGithubRepositoryUpdate(ctx, d, meta)
  }
 
@@ -19,10 +19,10 @@ index fef9483c..53954646 100644
 +	return d.Set(key, zero)
 +}
 +
- func resourceGithubRepositoryRead(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
- 	client := meta.(*Owner).v3client
-
-@@ -843,22 +856,23 @@ func resourceGithubRepositoryRead(ctx context.Context, d *schema.ResourceData, m
+ func resourceGithubRepositoryRead(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
+ 	meta, _ := m.(*Owner)
+ 	client := meta.v3client
+@@ -850,22 +863,23 @@ func resourceGithubRepositoryRead(ctx context.Context, d *schema.ResourceData, m
  	_ = d.Set("node_id", repo.GetNodeID())
  	_ = d.Set("repo_id", repo.GetID())
 
