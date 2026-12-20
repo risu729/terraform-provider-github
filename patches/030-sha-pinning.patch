@@ -1,0 +1,21 @@
+diff --git a/github/resource_github_actions_repository_permissions.go b/github/resource_github_actions_repository_permissions.go
+index 559a4531..21f59635 100644
+--- a/github/resource_github_actions_repository_permissions.go
++++ b/github/resource_github_actions_repository_permissions.go
+@@ -131,8 +131,14 @@ func resourceGithubActionsRepositoryPermissionsCreateOrUpdate(d *schema.Resource
+ 		repoActionPermissions.AllowedActions = &allowedActions
+ 	}
+
+-	if v, ok := d.GetOk("sha_pinning_required"); ok {
+-		repoActionPermissions.SHAPinningRequired = new(v.(bool))
++	// GetOk treats explicit false as unset. An omitted, computed value
++	// must not overwrite the repository policy on an unrelated update.
++	raw := d.GetRawConfig()
++	if raw.IsKnown() && !raw.IsNull() {
++		value := raw.GetAttr("sha_pinning_required")
++		if value.IsKnown() && !value.IsNull() {
++			repoActionPermissions.SHAPinningRequired = new(value.True())
++		}
+ 	}
+
+ 	_, _, err := client.Repositories.UpdateActionsPermissions(ctx,
