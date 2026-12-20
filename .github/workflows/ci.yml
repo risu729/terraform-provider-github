@@ -66,12 +66,14 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 25
     permissions:
-      contents: write  # Create the version tag and publish GitHub Release assets.
+      # Create the version tag and publish GitHub Release assets.
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
         with:
-          fetch-depth: 0  # semantic-release analyzes all commits since the last release.
+          # semantic-release analyzes all commits since the last release.
+          fetch-depth: 0
           persist-credentials: false
       - name: Install mise
         uses: jdx/mise-action@v5.6.2
