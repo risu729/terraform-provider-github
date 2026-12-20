@@ -3,6 +3,10 @@ set -euo pipefail
 
 # The public source build never needs the release credential.
 unset GITHUB_TOKEN GH_TOKEN
+if [[ ${1:-} == check && $# == 1 ]]; then
+	echo "Use 'mise run check' so hk supplies the lint command." >&2
+	exit 2
+fi
 root=$(git rev-parse --show-toplevel)
 cd "${root}"
 commit=$(git rev-parse HEAD)
@@ -96,15 +100,10 @@ package() {
 }
 
 case ${1:-} in
-fix)
-	files=("${root}"/overlay/github/*.go)
-	if ((${#files[@]})); then
-		golangci-lint fmt --config "${root}/.golangci.yml" "${files[@]}"
-	fi
-	;;
 check)
-	golangci-lint config verify --config "${root}/.golangci.yml"
-	golangci-lint run --allow-serial-runners --timeout=7m --config "${root}/.golangci.yml" --new-from-rev=HEAD --modules-download-mode=readonly ./...
+	shift
+	# hk supplies the builtin lint command. HEAD here is the verified upstream commit.
+	"$@" --allow-serial-runners --timeout=7m --config "${root}/.golangci.yml" --new-from-rev=HEAD --modules-download-mode=readonly
 	;;
 test)
 	unset TF_ACC
@@ -119,7 +118,7 @@ package)
 	package "$2" "${root}/dist/release" linux_amd64 linux_arm64 darwin_amd64 darwin_arm64 windows_amd64
 	;;
 *)
-	echo "Expected check, fix, test or package" >&2
+	echo "Expected check, test or package" >&2
 	exit 2
 	;;
 esac

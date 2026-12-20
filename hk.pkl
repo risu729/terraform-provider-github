@@ -1,10 +1,13 @@
-amends "https://raw.githubusercontent.com/risu729/hk-config/v9.1.0/presets.pkl"
+amends "https://raw.githubusercontent.com/risu729/hk-config/v9.3.0/presets.pkl"
 
-import "https://raw.githubusercontent.com/risu729/hk-config/v9.1.0/helpers.pkl"
+import "https://raw.githubusercontent.com/risu729/hk-config/v9.3.0/helpers.pkl"
+
+local goLint = helpers.builtins().golangci_lint
 
 steps = (
   helpers.withNativeOxfmt(
     helpers.pick(new Listing {
+      "golangci-lint-config"
       "oxfmt"
       "oxlint"
       "github-actions"
@@ -22,10 +25,15 @@ steps = (
     }),
   )
 ) {
+  ["rumdl"] = helpers.markdown(helpers.prose, List())
+  ["golangci-lint-format"] = helpers.builtins().golangci_lint_fmt
+  // Only the reconstructed tree has a go.mod. Reuse the builtin check there,
+  // without its workspace discovery or fixes to disposable patched sources.
   ["provider"] = new Step {
+    depends = "golangci-lint-format"
     glob =
       List(
-        "**/*.go",
+        goLint.glob,
         "patches/*.patch",
         ".golangci.yml",
         "upstream.lock",
@@ -33,7 +41,6 @@ steps = (
         "mise.toml",
         "hk.pkl",
       )
-    check = "scripts/provider.sh check"
-    fix = "scripts/provider.sh fix"
+    check = "scripts/provider.sh check \(goLint.check.command)"
   }
 }
