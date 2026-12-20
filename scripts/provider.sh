@@ -3,6 +3,8 @@ set -euo pipefail
 
 root=$(git rev-parse --show-toplevel)
 cd "${root}"
+# Hooks export checkout-specific Git variables. Do not apply them to the upstream clone.
+unset GIT_DIR GIT_COMMON_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
 export LC_ALL=C GOTOOLCHAIN=local GOWORK=off
 read -r tag rev <upstream.lock
 [[ ${tag} =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && ${rev} =~ ^[a-f0-9]{40}$ ]]
