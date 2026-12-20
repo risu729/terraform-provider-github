@@ -27,6 +27,29 @@ tests. Keep additive Go files separate from edits to upstream files. Generate
 patches with `git -c diff.suppressBlankEmpty=true diff` against the tree after
 all earlier patches. Each patch must apply with its index checked.
 
+## Publishing
+
+A push to main runs [CI](.github/workflows/ci.yml). After lint and tests pass,
+semantic-release analyzes the commits since the last release. Use Conventional
+Commits for squash titles. A `fix:` or `perf:` triggers a patch, `feat:` a minor
+release and `feat!:` a major release. [Renovate](.github/renovate.json) proposes
+`fix(deps):` titles for upstream provider updates so reviewed updates ship
+automatically after merge. The first release is `v1.0.0`. Only the
+release job receives Contents write. It uses the built-in GitHub token to
+create the tag and publish the release. Pull requests never publish.
+
+Each release contains five provider ZIPs, one for each supported target
+(Linux and macOS on amd64 and arm64, Windows on amd64), and one
+`terraform-provider-github_VERSION_SHA256SUMS` file. Each ZIP contains the
+license and `terraform-provider-github_vVERSION` with `.exe` on Windows.
+Use the version without its `v` prefix in the provider constraint.
+
+For local tests, install Info-ZIP `zip` and `unzip`. The test task packages
+a Linux amd64 build. Run `mise exec -- scripts/provider.sh package 1.0.0`
+to reproduce all assets at that version from a matching checkout. The build
+requires a fresh `work/release` directory and verifies the archives and
+checksums before publication.
+
 ## License
 
 [MIT](LICENSE). This project is maintained independently of GitHub.

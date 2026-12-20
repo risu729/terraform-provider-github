@@ -8,6 +8,7 @@ steps = (
   helpers.withNativeOxfmt(
     helpers.pick(new Listing {
       "oxfmt"
+      "oxlint"
       "github-actions"
       "shell"
       "tombi"

@@ -14,6 +14,8 @@
     {
       "description": "Review the upstream diff and every patch before shipping it. Overrides preset automerge.",
       "matchPackageNames": ["integrations/terraform-provider-github"],
+      "semanticCommits": "enabled",
+      "semanticCommitType": "fix",
       "automerge": false
     }
   ]
