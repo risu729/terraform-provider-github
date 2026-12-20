@@ -10,8 +10,12 @@ for installation.
 
 Install [mise](https://mise.jdx.dev/), review the configuration and run
 `mise trust`, `mise install`, `mise run fix`, `mise run check` and `mise run test`.
-The check includes golangci-lint with gofumpt and goimports on the difference
-from the exact upstream commit. The test builds the binary and runs the upstream
+[hk](hk.pkl) uses its built-in golangci-lint formatter on the tracked Go
+overlay and [hk-config](https://github.com/risu729/hk-config) to validate the
+[configuration](.golangci.yml). The built-in lint command runs in the
+reconstructed module with findings limited to the diff from the exact upstream
+commit. Fix patch findings in the patch itself. The formatter never rewrites
+the temporary module. The test builds the binary and runs the upstream
 unit suite and regression tests. The upstream acceptance suite creates real
 resources and needs a dedicated environment.
 
