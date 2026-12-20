@@ -1,0 +1,11 @@
+diff --git a/main.go b/main.go
+index c24e4589..be14a28f 100644
+--- a/main.go
++++ b/main.go
+@@ -15,5 +15,5 @@ var (
+ func main() {
+ 	opts := &plugin.ServeOpts{
+-		ProviderAddr: "registry.terraform.io/integrations/github",
++		ProviderAddr: "registry.opentofu.org/risu729/github",
+ 		ProviderFunc: github.NewProvider(version, commit),
+ 	}

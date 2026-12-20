@@ -1,0 +1,53 @@
+name: CodeQL
+"on":
+  pull_request: {}
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: "0 3 * * 2"
+# A newer PR push cancels the older analysis; every main push and scheduled run finishes, so
+# each main commit keeps its own result.
+concurrency:
+  group: codeql-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+permissions: {}
+# Advanced setup turns dependency caching off and the init step turns TRAP caching off,
+# so CodeQL needs no Actions cache.
+cache-mode: none
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write # Publish CodeQL analysis to code scanning.
+    strategy:
+      fail-fast: false
+      matrix:
+        language:
+          - go
+          - actions
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@v5.6.2
+        if: ${{ matrix.language == 'go' }}
+        with:
+          version: 2026.12.12
+      - uses: github/codeql-action/init@v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.language == 'go' && 'manual' || 'none' }}
+          queries: security-extended
+          trap-caching: false
+      - run: scripts/provider.sh test
+        env:
+          CODEQL_BUILD: "true"
+        if: ${{ matrix.language == 'go' }}
+        shell: bash
+      - uses: github/codeql-action/analyze@v4.39.7
+        with:
+          category: /language:${{ matrix.language }}
