@@ -10,6 +10,12 @@ exclude it from direct installation. Commit the verified provider lock file.
 
 ## Development
 
+The optional `Audit mise tools` job runs on PRs that change mise TOML
+files, `mise.lock` or the audit workflow, on every push to `main`, daily
+and on manual dispatch. It checks supported project tools against
+OSV. Review warnings and code scanning alerts when adding or updating
+tools. Findings do not block merging. An incomplete audit fails the job.
+
 Install [mise](https://mise.jdx.dev/), review the configuration and run
 `mise trust`, `mise install`, `mise run fix`, `mise run check` and
 `mise run test`. [hk](hk.pkl) uses its built-in golangci-lint formatter on the
