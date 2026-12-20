@@ -1,0 +1,115 @@
+diff --git a/docs/data-sources/actions_repository_oidc_subject_claim_customization_template.md b/docs/data-sources/actions_repository_oidc_subject_claim_customization_template.md
+index f2b6615..35920b3 100644
+--- a/docs/data-sources/actions_repository_oidc_subject_claim_customization_template.md
++++ b/docs/data-sources/actions_repository_oidc_subject_claim_customization_template.md
+@@ -24,3 +24,5 @@ data "github_actions_repository_oidc_subject_claim_customization_template" "exam
+
+ - `use_default` - Whether the repository uses the default template.
+ - `include_claim_keys` - The list of OpenID Connect claim keys.
++- `use_immutable_subject` - Whether the subject includes owner and repository IDs.
++- `sub_claim_prefix` - The subject prefix returned by GitHub.
+diff --git a/docs/resources/actions_repository_oidc_subject_claim_customization_template.md b/docs/resources/actions_repository_oidc_subject_claim_customization_template.md
+index 4ea052c..f185803 100644
+--- a/docs/resources/actions_repository_oidc_subject_claim_customization_template.md
++++ b/docs/resources/actions_repository_oidc_subject_claim_customization_template.md
+@@ -38,6 +38,11 @@ The following arguments are supported:
+
+ - `use_default` - (Required) Whether to use the default template or not. If `true`, `include_claim_keys` must not be set.
+ - `include_claim_keys` - (Optional) A list of OpenID Connect claims.
++- `use_immutable_subject` - (Optional) Whether the subject includes owner and repository IDs. Omit to keep GitHub's current setting. Check relying party trust conditions before changing this value.
++
++## Attributes Reference
++
++- `sub_claim_prefix` - The subject prefix returned by GitHub.
+
+ ## Import
+
+diff --git a/github/data_source_github_actions_repository_oidc_subject_claim_customization_template.go b/github/data_source_github_actions_repository_oidc_subject_claim_customization_template.go
+index 3673f96..6f54f31 100644
+--- a/github/data_source_github_actions_repository_oidc_subject_claim_customization_template.go
++++ b/github/data_source_github_actions_repository_oidc_subject_claim_customization_template.go
+@@ -20,6 +20,16 @@ func dataSourceGithubActionsRepositoryOIDCSubjectClaimCustomizationTemplate() *s
+ 				Type:     schema.TypeBool,
+ 				Computed: true,
+ 			},
++			"use_immutable_subject": {
++				Type:        schema.TypeBool,
++				Computed:    true,
++				Description: "Whether the OIDC subject includes owner and repository IDs.",
++			},
++			"sub_claim_prefix": {
++				Type:        schema.TypeString,
++				Computed:    true,
++				Description: "The OIDC subject prefix returned by GitHub.",
++			},
+ 			"include_claim_keys": {
+ 				Type:     schema.TypeList,
+ 				Computed: true,
+@@ -47,6 +57,12 @@ func dataSourceGithubActionsRepositoryOIDCSubjectClaimCustomizationTemplateRead(
+ 	if err != nil {
+ 		return diag.FromErr(err)
+ 	}
++	if err = d.Set("use_immutable_subject", template.UseImmutableSubject); err != nil {
++		return diag.FromErr(err)
++	}
++	if err = d.Set("sub_claim_prefix", template.SubClaimPrefix); err != nil {
++		return diag.FromErr(err)
++	}
+ 	err = d.Set("include_claim_keys", template.IncludeClaimKeys)
+ 	if err != nil {
+ 		return diag.FromErr(err)
+diff --git a/github/resource_github_actions_repository_oidc_subject_claim_customization_template.go b/github/resource_github_actions_repository_oidc_subject_claim_customization_template.go
+index 9b8d41d..6cec944 100644
+--- a/github/resource_github_actions_repository_oidc_subject_claim_customization_template.go
++++ b/github/resource_github_actions_repository_oidc_subject_claim_customization_template.go
+@@ -30,6 +30,17 @@ func resourceGithubActionsRepositoryOIDCSubjectClaimCustomizationTemplate() *sch
+ 				Required:    true,
+ 				Description: "Whether to use the default template or not. If 'true', 'include_claim_keys' must not be set.",
+ 			},
++			"use_immutable_subject": {
++				Type:        schema.TypeBool,
++				Optional:    true,
++				Computed:    true,
++				Description: "Whether the OIDC subject includes owner and repository IDs.",
++			},
++			"sub_claim_prefix": {
++				Type:        schema.TypeString,
++				Computed:    true,
++				Description: "The OIDC subject prefix returned by GitHub.",
++			},
+ 			"include_claim_keys": {
+ 				Type:        schema.TypeList,
+ 				Optional:    true,
+@@ -60,6 +71,19 @@ func resourceGithubActionsRepositoryOIDCSubjectClaimCustomizationTemplateCreateO
+ 		UseDefault: &useDefault,
+ 	}
+
++	// Preserve explicit false and leave an omitted setting under GitHub's control.
++	raw := d.GetRawConfig()
++	if raw.IsKnown() && !raw.IsNull() {
++		immutable := raw.GetAttr("use_immutable_subject")
++		if immutable.IsKnown() && !immutable.IsNull() {
++			planned, ok := d.Get("use_immutable_subject").(bool)
++			if !ok {
++				return errors.New("expected a boolean for use_immutable_subject")
++			}
++			customOIDCSubjectClaimTemplate.UseImmutableSubject = &planned
++		}
++	}
++
+ 	if includeClaimKeys != nil {
+
+ 		includeClaimKeysVal := includeClaimKeys.([]any)
+@@ -101,6 +125,12 @@ func resourceGithubActionsRepositoryOIDCSubjectClaimCustomizationTemplateRead(d
+ 	if err = d.Set("use_default", template.UseDefault); err != nil {
+ 		return err
+ 	}
++	if err = d.Set("use_immutable_subject", template.UseImmutableSubject); err != nil {
++		return err
++	}
++	if err = d.Set("sub_claim_prefix", template.SubClaimPrefix); err != nil {
++		return err
++	}
+ 	if err = d.Set("include_claim_keys", template.IncludeClaimKeys); err != nil {
+ 		return err
+ 	}
