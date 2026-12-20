@@ -5,9 +5,9 @@
     {
       "customType": "regex",
       "managerFilePatterns": ["/^upstream\\.lock$/"],
-      "matchStrings": ["(?<currentValue>v\\S+) (?<currentDigest>[a-f0-9]{40})"],
+      "matchStrings": ["^(?<currentValue>main) (?<currentDigest>[a-f0-9]{40})\\n$"],
       "depNameTemplate": "integrations/terraform-provider-github",
-      "datasourceTemplate": "github-tags"
+      "datasourceTemplate": "github-digest"
     }
   ],
   "packageRules": [
@@ -16,7 +16,9 @@
       "matchPackageNames": ["integrations/terraform-provider-github"],
       "semanticCommits": "enabled",
       "semanticCommitType": "fix",
-      "automerge": false
+      "automerge": false,
+      "schedule": ["* * * * 1"],
+      "updateNotScheduled": false
     }
   ]
 }
