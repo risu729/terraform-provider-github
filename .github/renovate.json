@@ -1,0 +1,20 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>risu729/renovate-config#3.26.0"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^upstream\\.lock$/"],
+      "matchStrings": ["(?<currentValue>v\\S+) (?<currentDigest>[a-f0-9]{40})"],
+      "depNameTemplate": "integrations/terraform-provider-github",
+      "datasourceTemplate": "github-tags"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Review the upstream diff and every patch before shipping it. Overrides preset automerge.",
+      "matchPackageNames": ["integrations/terraform-provider-github"],
+      "automerge": false
+    }
+  ]
+}

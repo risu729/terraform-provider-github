@@ -1,0 +1,54 @@
+#:schema https://mise.jdx.dev/schema/mise.json
+
+min_version = "2026.12.11"
+
+[tools]
+go = "1.27.5"
+golangci-lint = "2.16.0"
+hk = "2.18.0"
+node = "26.15.1"
+"aqua:oxc-project/oxc/oxfmt" = "0.83.0"
+arbitre = "v3.1.0"
+shellcheck = "0.12.0"
+shfmt = "3.15.0"
+gh-actions-lock = "0.5.1"
+tombi = "1.12.0"
+rumdl = "v0.4.2"
+"aqua:owenlamont/ryl" = "0.30.1"
+pkl = "0.33.2"
+betterleaks = "v2.0.3"
+bun = "1.5.0"
+
+[settings]
+experimental = true
+# Create mise.lock for new configs as well (unset only maintains existing ones).
+# Lock mise's default platforms except Intel macOS and Windows.
+lockfile = true
+lockfile_platforms = [
+  "linux-x64",
+  "linux-x64-musl",
+  "linux-arm64",
+  "linux-arm64-musl",
+  "macos-arm64",
+]
+
+[tasks.check]
+description = "Run the complete check graph without rewriting source files."
+# On GitHub Actions, also report findings as annotations and in the job summary.
+# There it also runs hk's `ci` profile (GitHub API checks, hk-config ADR 0004).
+run = "hk check --all --no-fail-fast{% if env.GITHUB_ACTIONS is defined %} --github-annotations --profile ci{% endif %}"
+
+[tasks.fix]
+description = "Apply formatting and supported lint fixes."
+run = "hk fix --all --no-fail-fast"
+
+[tasks.test]
+description = "Run the upstream unit tests, regression tests and provider build."
+run = "scripts/provider.sh test"
+
+[hooks]
+postinstall = """
+{% if env.CI is undefined %}
+  hk install --mise
+{% endif %}
+"""

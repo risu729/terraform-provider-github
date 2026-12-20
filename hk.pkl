@@ -1,0 +1,40 @@
+amends "https://raw.githubusercontent.com/risu729/hk-config/v9.1.0/presets.pkl"
+
+import "https://raw.githubusercontent.com/risu729/hk-config/v9.1.0/helpers.pkl"
+
+exclude = List("work/**")
+
+steps = (
+  helpers.withNativeOxfmt(
+    helpers.pick(new Listing {
+      "oxfmt"
+      "github-actions"
+      "shell"
+      "tombi"
+      "rumdl"
+      "ryl"
+      "repository"
+      "renovate-policy"
+      "hygiene"
+      "mise"
+      "hk-validate"
+      "pkl"
+      "betterleaks"
+    }),
+  )
+) {
+  ["provider"] = new Step {
+    glob =
+      List(
+        "**/*.go",
+        "patches/*.patch",
+        ".golangci.yml",
+        "upstream.lock",
+        "scripts/provider.sh",
+        "mise.toml",
+        "hk.pkl",
+      )
+    check = "scripts/provider.sh check"
+    fix = "scripts/provider.sh fix"
+  }
+}
