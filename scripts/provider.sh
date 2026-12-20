@@ -13,8 +13,11 @@ commit=$(git rev-parse HEAD)
 # Hooks export checkout-specific Git variables. Do not apply them to the upstream clone.
 unset GIT_DIR GIT_COMMON_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
 export LC_ALL=C GOTOOLCHAIN=local GOWORK=off
-read -r tag rev <upstream.lock
-[[ ${tag} =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && ${rev} =~ ^[a-f0-9]{40}$ ]]
+read -r branch rev <upstream.lock
+if [[ ${branch} != main || ! ${rev} =~ ^[a-f0-9]{40}$ ]] || ! cmp -s upstream.lock <(printf 'main %s\n' "${rev}"); then
+	echo "Expected upstream.lock to contain main and one full commit SHA." >&2
+	exit 1
+fi
 mkdir -p work
 if [[ ${CODEQL_BUILD:-} == true ]]; then
 	# Keep stable source paths available for the analyzer on the disposable runner.
@@ -26,14 +29,12 @@ else
 fi
 cache="${root}/work/${rev}.git"
 if [[ ! -d ${cache} ]]; then
-	git init -q --bare "${tree}/cache"
-	git -C "${tree}/cache" fetch -q --depth=1 https://github.com/integrations/terraform-provider-github.git "refs/tags/${tag}:refs/tags/${tag}"
-	# A tag may point at a tag object rather than the commit itself.
-	actual=$(git -C "${tree}/cache" rev-parse "${tag}^{commit}")
-	[[ ${actual} == "${rev}" ]]
+	# Fetch the pinned object directly so upstream can advance during a build.
+	git init -q --bare --initial-branch=pinned "${tree}/cache"
+	git -C "${tree}/cache" fetch -q --depth=1 --no-tags https://github.com/integrations/terraform-provider-github.git "${rev}:refs/heads/pinned"
 	mv "${tree}/cache" "${cache}"
 fi
-actual=$(git -C "${cache}" rev-parse --verify "refs/tags/${tag}^{commit}")
+actual=$(git -C "${cache}" rev-parse --verify "${rev}^{commit}")
 [[ ${actual} == "${rev}" ]]
 git clone -q --no-checkout "${cache}" "${tree}/source"
 cd "${tree}/source"
