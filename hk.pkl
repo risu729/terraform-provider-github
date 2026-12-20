@@ -2,8 +2,6 @@ amends "https://raw.githubusercontent.com/risu729/hk-config/v9.1.0/presets.pkl"
 
 import "https://raw.githubusercontent.com/risu729/hk-config/v9.1.0/helpers.pkl"
 
-exclude = List("work/**")
-
 steps = (
   helpers.withNativeOxfmt(
     helpers.pick(new Listing {

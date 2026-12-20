@@ -21,7 +21,7 @@
     [
       "@semantic-release/github",
       {
-        "assets": ["work/release/*.zip", "work/release/*_SHA256SUMS", "work/release/index.json"],
+        "assets": ["dist/release/*.zip", "dist/release/*_SHA256SUMS", "dist/release/index.json"],
         "successCommentCondition": false,
         "failCommentCondition": false
       }

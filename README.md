@@ -55,7 +55,7 @@ Use the version without its `v` prefix in the provider constraint.
 For local tests, install Info-ZIP `zip` and `unzip`. The test task packages
 a Linux amd64 build. Run `mise exec -- scripts/provider.sh package 1.0.0`
 to reproduce all assets at that version from a matching checkout. The build
-requires a fresh `work/release` directory and verifies the archives and
+requires a fresh `dist/release` directory and verifies the archives and
 checksums before publication.
 
 ## Upstream tracking
