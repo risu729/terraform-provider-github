@@ -18,16 +18,16 @@ if [[ ${branch} != main || ! ${rev} =~ ^[a-f0-9]{40}$ ]] || ! cmp -s upstream.lo
 	echo "Expected upstream.lock to contain main and one full commit SHA." >&2
 	exit 1
 fi
-mkdir -p work
+mkdir -p .cache/provider
 if [[ ${CODEQL_BUILD:-} == true ]]; then
 	# Keep stable source paths available for the analyzer on the disposable runner.
-	tree="${root}/work/codeql"
+	tree="${root}/.cache/provider/codeql"
 	mkdir "${tree}"
 else
-	tree=$(mktemp -d "${root}/work/provider.XXXXXXXX")
+	tree=$(mktemp -d "${root}/.cache/provider/provider.XXXXXXXX")
 	trap 'rm -rf -- "$tree"' EXIT
 fi
-cache="${root}/work/${rev}.git"
+cache="${root}/.cache/provider/${rev}.git"
 if [[ ! -d ${cache} ]]; then
 	# Fetch the pinned object directly so upstream can advance during a build.
 	git init -q --bare --initial-branch=pinned "${tree}/cache"
@@ -114,7 +114,8 @@ test)
 	package 0.0.0 "${tree}/sample" linux_amd64
 	;;
 package)
-	package "$2" "${root}/work/release" linux_amd64 linux_arm64 darwin_amd64 darwin_arm64 windows_amd64
+	mkdir -p "${root}/dist"
+	package "$2" "${root}/dist/release" linux_amd64 linux_arm64 darwin_amd64 darwin_arm64 windows_amd64
 	;;
 *)
 	echo "Expected check, test or package" >&2

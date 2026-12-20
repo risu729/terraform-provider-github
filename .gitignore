@@ -1,3 +1,4 @@
-work/
+/.cache/provider/
+/dist/
 mise.local.toml
 hk.local.pkl

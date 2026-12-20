@@ -2,8 +2,6 @@ amends "https://raw.githubusercontent.com/risu729/hk-config/v9.3.0/presets.pkl"
 
 import "https://raw.githubusercontent.com/risu729/hk-config/v9.3.0/helpers.pkl"
 
-exclude = List("work/**")
-
 local goLint = helpers.builtins().golangci_lint
 
 steps = (
@@ -27,7 +25,7 @@ steps = (
     }),
   )
 ) {
-  ["rumdl"] = helpers.markdown(helpers.prose, List("**/.terraform/**", "work/**"))
+  ["rumdl"] = helpers.markdown(helpers.prose, List())
   ["golangci-lint-format"] = helpers.builtins().golangci_lint_fmt
   // Only the reconstructed tree has a go.mod. Reuse the builtin check there,
   // without its workspace discovery or fixes to disposable patched sources.
