@@ -19,3 +19,19 @@ Keep examples synthetic and free of private infrastructure and credentials.
 - Send one reviewable concern per pull request. Record validation and its
   limits, obtain an independent review and resolve findings. Squash only
   up-to-date branches with passing checks and explicit merge authorization.
+
+## Issue labels
+
+Label each issue when you open it. When you encounter an issue missing its
+type or a relevant area, add the missing labels without asking the owner.
+Use the issue description and affected code to decide. Preserve existing
+labels and use only labels that already exist. Keep labels off pull requests.
+
+Choose one primary type from `type: bug`, `type: feature`, `type: docs`,
+`type: task`, `type: refactor` and `type: security`. For security work, add
+`type: security` alongside a more specific type when both apply.
+
+Add the relevant area labels. Use `area: upstream` for tracking upstream
+support and patch retirement, `area: provider` for resource behavior and
+`area: release` for packaging and distribution. Use `area: ci` for workflow
+changes and `area: dependencies` for dependency updates.
