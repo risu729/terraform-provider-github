@@ -30,3 +30,16 @@ all earlier patches. Each patch must apply with its index checked.
 ## License
 
 [MIT](LICENSE). This project is maintained independently of GitHub.
+
+## Changes to existing resources
+
+- `github_repository_vulnerability_alerts` can read disabled alerts after
+  archival. A missing alerts endpoint requires a separate repository lookup
+  matching the stored numeric ID. Keep Administration access for this lookup.
+- `github_repository` reads the merge and sign-off settings GitHub returns on
+  archived repositories, keeping prior values when an archived response omits
+  those fields.
+- `github_actions_repository_permissions` sends an explicit
+  `sha_pinning_required = false`. Omitting the field preserves the remote policy.
+- `github_actions_repository_access_level` populates the repository name when
+  importing private workflow access.
