@@ -1,15 +1,15 @@
 diff --git a/github/provider.go b/github/provider.go
-index 24aede78..d5834ceb 100644
+index 9bc04d57..df2b6ba2 100644
 --- a/github/provider.go
 +++ b/github/provider.go
-@@ -35,5 +35,5 @@ func init() {
+@@ -34,5 +34,5 @@ func init() {
  func NewProvider(version, commit string) func() *schema.Provider {
  	return func() *schema.Provider {
 -		return &schema.Provider{
 +		provider := &schema.Provider{
  			Schema: map[string]*schema.Schema{
  				"base_url": {
-@@ -332,4 +332,11 @@ func NewProvider(version, commit string) func() *schema.Provider {
+@@ -348,4 +348,11 @@ func NewProvider(version, commit string) func() *schema.Provider {
  			ConfigureContextFunc: configureProvider(version, commit),
  		}
 +		for name, resource := range extraResources() {
