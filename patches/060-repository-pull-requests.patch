@@ -1,0 +1,61 @@
+diff --git a/github/resource_github_repository.go b/github/resource_github_repository.go
+index d1b319a..90ea9a0 100644
+--- a/github/resource_github_repository.go
++++ b/github/resource_github_repository.go
+@@ -201,6 +201,19 @@ func resourceGithubRepository() *schema.Resource {
+ 				Optional:    true,
+ 				Description: "Set to 'true' to enable the GitHub Issues features on the repository.",
+ 			},
++			"has_pull_requests": {
++				Type:        schema.TypeBool,
++				Optional:    true,
++				Computed:    true,
++				Description: "Whether pull requests are enabled for the repository.",
++			},
++			"pull_request_creation_policy": {
++				Type:             schema.TypeString,
++				Optional:         true,
++				Computed:         true,
++				ValidateDiagFunc: validation.ToDiagFunc(validation.StringInSlice([]string{"all", "collaborators_only"}, false)),
++				Description:      "Who can open pull requests: all or collaborators_only.",
++			},
+ 			"has_discussions": {
+ 				Type:        schema.TypeBool,
+ 				Optional:    true,
+@@ -615,6 +628,19 @@ func resourceGithubRepositoryObject(d *schema.ResourceData) *github.Repository {
+ 		SecurityAndAnalysis: calculateSecurityAndAnalysis(d),
+ 	}
+
++	// GetOk drops an explicit false, while state may include a computed
++	// value for an omitted setting. Only send configured PR settings.
++	raw := d.GetRawConfig()
++	if raw.IsKnown() && !raw.IsNull() {
++		fields := raw.AsValueMap()
++		if enabled, ok := fields["has_pull_requests"]; ok && enabled.IsKnown() && !enabled.IsNull() {
++			repository.HasPullRequests = new(enabled.True())
++		}
++		if policy, ok := fields["pull_request_creation_policy"]; ok && policy.IsKnown() && !policy.IsNull() {
++			repository.PullRequestCreationPolicy = new(policy.AsString())
++		}
++	}
++
+ 	// only configure merge commit if we are in commit merge strategy
+ 	allowMergeCommit, ok := d.Get("allow_merge_commit").(bool)
+ 	if ok {
+@@ -847,6 +873,16 @@ func resourceGithubRepositoryRead(ctx context.Context, d *schema.ResourceData, m
+ 	_ = d.Set("private", repo.GetPrivate())
+ 	_ = d.Set("visibility", repo.GetVisibility())
+ 	_ = d.Set("has_issues", repo.GetHasIssues())
++	if repo.HasPullRequests != nil {
++		if err := d.Set("has_pull_requests", repo.GetHasPullRequests()); err != nil {
++			return diag.FromErr(err)
++		}
++	}
++	if repo.PullRequestCreationPolicy != nil {
++		if err := d.Set("pull_request_creation_policy", repo.GetPullRequestCreationPolicy()); err != nil {
++			return diag.FromErr(err)
++		}
++	}
+ 	_ = d.Set("has_discussions", repo.GetHasDiscussions())
+ 	_ = d.Set("has_projects", repo.GetHasProjects())
+ 	_ = d.Set("has_wiki", repo.GetHasWiki())
