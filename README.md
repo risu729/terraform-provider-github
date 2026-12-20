@@ -76,6 +76,7 @@ checksums before publication.
 - [Archived repository settings](https://github.com/risu729/terraform-provider-github/issues/6)
 - [Explicit and omitted SHA pinning](https://github.com/risu729/terraform-provider-github/issues/7)
 - [Private workflow access imports](https://github.com/risu729/terraform-provider-github/issues/8)
+- [Repository pull request settings](https://github.com/risu729/terraform-provider-github/issues/24)
 
 ### Additional repository settings
 
