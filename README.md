@@ -50,60 +50,23 @@ to reproduce all assets at that version from a matching checkout. The build
 requires a fresh `work/release` directory and verifies the archives and
 checksums before publication.
 
+## Upstream tracking
+
+### Changes to existing resources
+
+- [Archived vulnerability alerts](https://github.com/risu729/terraform-provider-github/issues/5)
+- [Archived repository settings](https://github.com/risu729/terraform-provider-github/issues/6)
+- [Explicit and omitted SHA pinning](https://github.com/risu729/terraform-provider-github/issues/7)
+- [Private workflow access imports](https://github.com/risu729/terraform-provider-github/issues/8)
+
+### Additional repository settings
+
+- [Actions artifact and log retention](https://github.com/risu729/terraform-provider-github/issues/9)
+- [Approval policies for public forks](https://github.com/risu729/terraform-provider-github/issues/10)
+- [Pull request workflows for private forks](https://github.com/risu729/terraform-provider-github/issues/11)
+- [Immutable releases](https://github.com/risu729/terraform-provider-github/issues/12)
+- [Private vulnerability reporting](https://github.com/risu729/terraform-provider-github/issues/13)
+
 ## License
 
 [MIT](LICENSE). This project is maintained independently of GitHub.
-
-## Changes to existing resources
-
-- `github_repository_vulnerability_alerts` can read disabled alerts after
-  archival. A missing alerts endpoint requires a separate repository lookup
-  matching the stored numeric ID. Keep Administration access for this lookup.
-- `github_repository` reads the merge and sign-off settings GitHub returns on
-  archived repositories, keeping prior values when an archived response omits
-  those fields.
-- `github_actions_repository_permissions` sends an explicit
-  `sha_pinning_required = false`. Omitting the field preserves the remote policy.
-- `github_actions_repository_access_level` populates the repository name when
-  importing private workflow access.
-
-## Additional repository settings
-
-Every resource takes `repository` (name without owner). Import by that same
-name. The provider stores the numeric repository ID and checks it before
-writing. Removing a binding leaves the remote setting unchanged. Change
-the configured value explicitly to change the policy.
-
-| Resource | Required settings | Applies to |
-| --- | --- | --- |
-| `github_repository_immutable_releases` | `enabled` | Public and private |
-| `github_repository_private_vulnerability_reporting` | `enabled` | Active public |
-| `github_actions_repository_artifact_and_log_retention` | `days` | Public and private |
-| `github_actions_repository_fork_pr_contributor_approval` | `approval_policy` | Public |
-| `github_actions_repository_private_fork_workflows` | See below | Private |
-
-Set all four private workflow booleans explicitly. They are
-`run_workflows_from_fork_pull_requests`, `send_write_tokens_to_workflows`,
-`send_secrets_and_variables` and `require_approval_for_fork_pr_workflows`.
-These settings affect untrusted contributions. Review any permission increase
-independently.
-
-Adopt an existing 90-day retention policy with the following configuration.
-
-```hcl
-resource "github_actions_repository_artifact_and_log_retention" "example" {
-  repository = "example"
-  days       = 90
-}
-
-import {
-  to = github_actions_repository_artifact_and_log_retention.example
-  id = "example"
-}
-```
-
-Match the current value during import. GitHub only allows changes to active
-repositories. Before archiving or changing visibility, remove bindings for
-settings that will become unavailable. An unexpected error reading a setting
-stops refresh. For HTTP 422 on a visibility-specific setting, the provider
-checks repository identity and eligibility before clearing a stale binding.
