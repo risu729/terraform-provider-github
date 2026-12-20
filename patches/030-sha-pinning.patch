@@ -1,5 +1,5 @@
 diff --git a/github/resource_github_actions_repository_permissions.go b/github/resource_github_actions_repository_permissions.go
-index 559a4531..21f59635 100644
+index 57b7a023..a6069ac9 100644
 --- a/github/resource_github_actions_repository_permissions.go
 +++ b/github/resource_github_actions_repository_permissions.go
 @@ -131,8 +131,14 @@ func resourceGithubActionsRepositoryPermissionsCreateOrUpdate(d *schema.Resource
