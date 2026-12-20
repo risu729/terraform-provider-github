@@ -1,8 +1,37 @@
 diff --git a/github/resource_github_actions_repository_access_level.go b/github/resource_github_actions_repository_access_level.go
-index b70e1aca..5cd25480 100644
+index b70e1aca..64fb373d 100644
 --- a/github/resource_github_actions_repository_access_level.go
 +++ b/github/resource_github_actions_repository_access_level.go
-@@ -69,9 +69,10 @@ func resourceGithubActionsRepositoryAccessLevelRead(d *schema.ResourceData, meta
+@@ -2,6 +2,8 @@ package github
+
+ import (
+ 	"context"
++	"net/http"
++	"strings"
+
+ 	"github.com/google/go-github/v92/github"
+ 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+@@ -64,14 +66,29 @@ func resourceGithubActionsRepositoryAccessLevelRead(d *schema.ResourceData, meta
+ 	repoName := d.Id()
+ 	ctx := context.WithValue(context.Background(), ctxId, repoName)
+
+-	actionAccessLevel, _, err := client.Repositories.GetActionsAccessLevel(ctx, owner, repoName)
++	actionAccessLevel, resp, err := client.Repositories.GetActionsAccessLevel(ctx, owner, repoName)
+ 	if err != nil {
++		// A private workflow access policy no longer applies after publication.
++		// The ID is a name, so rule out redirects to a different repository.
++		if owner != "" && repoName != "" && d.Get("repository") == repoName &&
++			resp != nil && resp.Response != nil && resp.StatusCode == http.StatusUnprocessableEntity {
++			repo, _, lookupErr := client.Repositories.Get(ctx, owner, repoName)
++			if lookupErr != nil {
++				return lookupErr
++			}
++			if repo.GetID() > 0 && strings.EqualFold(repo.GetFullName(), owner+"/"+repoName) &&
++				repo.GetVisibility() == "public" && repo.Private != nil && !repo.GetPrivate() {
++				d.SetId("")
++				return nil
++			}
++		}
  		return err
  	}
 
