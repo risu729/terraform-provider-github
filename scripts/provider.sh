@@ -48,6 +48,18 @@ for file in "${root}"/overlay/github/*.go; do
 	git add "${destination}"
 done
 
+# Only stable version tags in this distribution's history identify releases.
+release_index() {
+	local version separator=''
+	printf '{"versions":{'
+	while IFS= read -r version; do
+		[[ ${version} =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || continue
+		printf '%s"%s":{}' "${separator}" "${version#v}"
+		separator=','
+	done
+	printf '}}\n'
+}
+
 # Match the provider registry layout. Normalize modes and timestamps so the
 # same commit and toolchain produce the same archives on clean runners.
 package() {
@@ -76,6 +88,11 @@ package() {
 		sha256sum "${base}"_*.zip >"${base}_SHA256SUMS"
 		sha256sum --check "${base}_SHA256SUMS"
 	)
+	# semantic-release creates the new tag after prepare.
+	{
+		git -C "${root}" tag --merged "${commit}" --list 'v*'
+		printf 'v%s\n' "${version}"
+	} | sort -u | release_index >"${out}/index.json"
 }
 
 case ${1:-} in
@@ -93,6 +110,8 @@ test)
 	unset TF_ACC
 	# Upstream HTTP-date tests use local wall time with a GMT suffix.
 	TZ=UTC CGO_ENABLED=0 go test -mod=readonly -skip '^TestAcc' -count=1 ./...
+	printf '%s\n' v1.0.0 v1.0.0-rc.1 v01.0.0 invalid v1.1.0 | release_index >"${tree}/test-index"
+	grep -Fxq '{"versions":{"1.0.0":{},"1.1.0":{}}}' "${tree}/test-index"
 	package 0.0.0 "${tree}/sample" linux_amd64
 	;;
 package)
