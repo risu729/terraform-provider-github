@@ -1,0 +1,92 @@
+diff --git a/github/resource_github_repository_dependabot_security_updates.go b/github/resource_github_repository_dependabot_security_updates.go
+index 85a49bb..f01ee8c 100644
+--- a/github/resource_github_repository_dependabot_security_updates.go
++++ b/github/resource_github_repository_dependabot_security_updates.go
+@@ -20,7 +20,6 @@ func resourceGithubRepositoryDependabotSecurityUpdates() *schema.Resource {
+ 			"repository": {
+ 				Type:        schema.TypeString,
+ 				Required:    true,
+-				ForceNew:    true,
+ 				Description: "The GitHub repository.",
+ 			},
+ 			"enabled": {
+@@ -29,6 +28,8 @@ func resourceGithubRepositoryDependabotSecurityUpdates() *schema.Resource {
+ 				Description: "The state of the automated security fixes.",
+ 			},
+ 		},
++
++		CustomizeDiff: diffRepositoryName,
+ 	}
+ }
+
+diff --git a/github/resource_github_repository_vulnerability_alerts.go b/github/resource_github_repository_vulnerability_alerts.go
+index 49162dd..d519213 100644
+--- a/github/resource_github_repository_vulnerability_alerts.go
++++ b/github/resource_github_repository_vulnerability_alerts.go
+@@ -24,7 +24,6 @@ func resourceGithubRepositoryVulnerabilityAlerts() *schema.Resource {
+ 			"repository": {
+ 				Type:        schema.TypeString,
+ 				Required:    true,
+-				ForceNew:    true,
+ 				Description: "The repository name to configure vulnerability alerts for.",
+ 			},
+ 			"repository_id": {
+diff --git a/github/util_diff.go b/github/util_diff.go
+index 058460e..ebf3474 100644
+--- a/github/util_diff.go
++++ b/github/util_diff.go
+@@ -79,6 +79,54 @@ func diffRepository(ctx context.Context, diff *schema.ResourceDiff, m any) error
+ 	return nil
+ }
+
++// diffRepositoryName does the same as diffRepository for a resource without a "repository_id" attribute.
++// GitHub redirects the old name of a renamed repository, so both names resolve to one ID after a rename.
++func diffRepositoryName(ctx context.Context, diff *schema.ResourceDiff, m any) error {
++	if len(diff.Id()) == 0 || !diff.HasChange("repository") {
++		return nil
++	}
++
++	meta, ok := m.(*Owner)
++	if !ok {
++		return errors.New("provider is not configured")
++	}
++	before, after := diff.GetChange("repository")
++	newID, err := repositoryID(ctx, meta, after)
++	if err != nil {
++		return err
++	}
++	if newID == 0 {
++		// The same plan can rename the repository, so the new name does not exist yet.
++		return nil
++	}
++	oldID, err := repositoryID(ctx, meta, before)
++	if err != nil {
++		return err
++	}
++	if oldID != newID {
++		return diff.ForceNew("repository")
++	}
++
++	return nil
++}
++
++// repositoryID returns 0 when the repository does not exist.
++func repositoryID(ctx context.Context, meta *Owner, name any) (int64, error) {
++	repoName, ok := name.(string)
++	if !ok {
++		return 0, errors.New("repository is not a string")
++	}
++	repo, _, err := meta.v3client.Repositories.Get(ctx, meta.name, repoName)
++	if err != nil {
++		if ghErr, ok := errors.AsType[*github.ErrorResponse](err); ok && ghErr.Response.StatusCode == http.StatusNotFound {
++			return 0, nil
++		}
++		return 0, err
++	}
++
++	return repo.GetID(), nil
++}
++
+ // diffSecret compares the remote_updated_at and updated_at fields to determine if the secret has changed remotely.
+ func diffSecret(ctx context.Context, diff *schema.ResourceDiff, _ any) error {
+ 	if len(diff.Id()) == 0 {

@@ -78,6 +78,7 @@ checksums before publication.
 - [Private workflow access imports](https://github.com/risu729/terraform-provider-github/issues/8)
 - [Repository pull request settings](https://github.com/risu729/terraform-provider-github/issues/24)
 - [Repository OIDC subjects](https://github.com/risu729/terraform-provider-github/issues/29)
+- [Repository renames](https://github.com/risu729/terraform-provider-github/issues/58)
 
 ### Additional repository settings
 
