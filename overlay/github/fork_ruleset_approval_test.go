@@ -9,11 +9,13 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 )
 
-// GitHub keeps require_extra_approval_for_unattributed_changes when an update omits it.
-// The provider has no attribute for it, and go-github v94 always sends the field.
-// Refresh a ruleset where it is on, change another setting and reject a write of false.
+// With zero required approvals, require_extra_approval_for_unattributed_changes stayed
+// true after updates that omitted it. The provider has no attribute for it, and go-github
+// v94 always sends the field in pull request rules. Refresh a ruleset where it is on, plan
+// and apply a change to another setting, and reject a write of false.
 func TestForkRulesetExtraApproval(t *testing.T) {
 	t.Parallel()
 
@@ -76,10 +78,18 @@ func TestForkRulesetExtraApproval(t *testing.T) {
 			if diags := resource.ReadContext(t.Context(), d, meta); diags.HasError() {
 				t.Fatal(diags)
 			}
-			if err := d.Set("enforcement", "disabled"); err != nil {
+			config := terraform.NewResourceConfigRaw(map[string]any{
+				"repository": "example", "name": "main", "target": "branch", "enforcement": "disabled",
+				"rules": []any{map[string]any{"pull_request": []any{map[string]any{
+					"allowed_merge_methods": []any{"squash"}, "dismiss_stale_reviews_on_push": true,
+					"required_approving_review_count": tc.approvals, "required_review_thread_resolution": true,
+				}}}},
+			})
+			plan, err := resource.Diff(t.Context(), d.State(), config, meta)
+			if err != nil {
 				t.Fatal(err)
 			}
-			if diags := resource.UpdateContext(t.Context(), d, meta); diags.HasError() {
+			if _, diags := resource.Apply(t.Context(), d.State(), plan, meta); diags.HasError() {
 				t.Fatal(diags)
 			}
 			if got := writes.Load(); got != 1 {
