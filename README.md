@@ -19,7 +19,7 @@ tools. Findings do not block merging. An incomplete audit fails the job.
 Install [mise](https://mise.jdx.dev/), review the configuration and run
 `mise trust`, `mise install`, `mise run fix`, `mise run check` and
 `mise run test`. [hk](hk.pkl) uses its built-in golangci-lint formatter on the
-tracked Go overlay and [hk-config](https://github.com/risu729/hk-config) to
+tracked Go overlay and [repo-checks](https://github.com/risu729/repo-checks) to
 validate the [configuration](.golangci.yml). The built-in lint command runs in
 the reconstructed module with findings limited to the diff from the exact
 upstream commit. Fix patch findings in the patch itself. The formatter never
