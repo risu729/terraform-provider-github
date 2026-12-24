@@ -70,3 +70,39 @@ func TestForkRepositoryRename(t *testing.T) {
 		}
 	}
 }
+
+// Saving the new name after a failed update would make every later refresh look up the wrong repository.
+func TestForkRepositoryRenameFailure(t *testing.T) {
+	t.Parallel()
+
+	for kind, target := range map[string]struct {
+		resource *schema.Resource
+		id       string
+	}{
+		"vulnerability alerts": {resourceGithubRepositoryVulnerabilityAlerts(), "123"},
+		"security updates":     {resourceGithubRepositoryDependabotSecurityUpdates(), "before"},
+	} {
+		t.Run(kind, func(t *testing.T) {
+			t.Parallel()
+
+			server := httptest.NewServer(http.NotFoundHandler())
+			defer server.Close()
+			meta := &Owner{name: "lab", v3client: mustCreateTestGitHubClient(t, server.URL+"/")}
+			state := &terraform.InstanceState{ID: target.id, Attributes: map[string]string{
+				"id": target.id, "repository": "before", "repository_id": "123", "enabled": "true",
+			}}
+			config := terraform.NewResourceConfigRaw(map[string]any{"repository": "typo", "enabled": true})
+			diff, err := target.resource.Diff(t.Context(), state, config, meta)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, diags := target.resource.Apply(t.Context(), state, diff, meta)
+			if !diags.HasError() {
+				t.Fatal("expected the update to fail")
+			}
+			if got.ID != target.id || got.Attributes["repository"] != "before" {
+				t.Fatalf("state = %s %q, want the old repository", got.ID, got.Attributes["repository"])
+			}
+		})
+	}
+}

@@ -1,5 +1,5 @@
 diff --git a/github/resource_github_repository_dependabot_security_updates.go b/github/resource_github_repository_dependabot_security_updates.go
-index 85a49bb..f01ee8c 100644
+index 85a49bb..2b0e128 100644
 --- a/github/resource_github_repository_dependabot_security_updates.go
 +++ b/github/resource_github_repository_dependabot_security_updates.go
 @@ -20,7 +20,6 @@ func resourceGithubRepositoryDependabotSecurityUpdates() *schema.Resource {
@@ -19,8 +19,17 @@ index 85a49bb..f01ee8c 100644
  	}
  }
 
+@@ -47,6 +48,8 @@ func resourceGithubRepositoryDependabotSecurityUpdatesCreateOrUpdate(d *schema.R
+ 	}
+
+ 	if err != nil {
++		// Keep the old name in the state when a rename fails.
++		d.Partial(true)
+ 		return err
+ 	}
+ 	d.SetId(repoName)
 diff --git a/github/resource_github_repository_vulnerability_alerts.go b/github/resource_github_repository_vulnerability_alerts.go
-index 49162dd..d519213 100644
+index 49162dd..d8dfdb7 100644
 --- a/github/resource_github_repository_vulnerability_alerts.go
 +++ b/github/resource_github_repository_vulnerability_alerts.go
 @@ -24,7 +24,6 @@ func resourceGithubRepositoryVulnerabilityAlerts() *schema.Resource {
@@ -31,6 +40,22 @@ index 49162dd..d519213 100644
  				Description: "The repository name to configure vulnerability alerts for.",
  			},
  			"repository_id": {
+@@ -130,11 +129,15 @@ func resourceGithubRepositoryVulnerabilityAlertsUpdate(ctx context.Context, d *s
+ 	if vulnerabilityAlertsEnabled {
+ 		_, err := client.Repositories.EnableVulnerabilityAlerts(ctx, owner, repoName)
+ 		if err != nil {
++			// Keep the old name in the state when a rename fails.
++			d.Partial(true)
+ 			return diag.FromErr(err)
+ 		}
+ 	} else {
+ 		_, err := client.Repositories.DisableVulnerabilityAlerts(ctx, owner, repoName)
+ 		if err != nil {
++			// Keep the old name in the state when a rename fails.
++			d.Partial(true)
+ 			return diag.FromErr(err)
+ 		}
+ 	}
 diff --git a/github/util_diff.go b/github/util_diff.go
 index 058460e..ebf3474 100644
 --- a/github/util_diff.go
