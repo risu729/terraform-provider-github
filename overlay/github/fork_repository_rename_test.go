@@ -2,8 +2,11 @@ package github
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
+	"sync/atomic"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -104,5 +107,84 @@ func TestForkRepositoryRenameFailure(t *testing.T) {
 				t.Fatalf("state = %s %q, want the old repository", got.ID, got.Attributes["repository"])
 			}
 		})
+	}
+}
+
+func TestForkRepositoryRenameApply(t *testing.T) {
+	t.Parallel()
+
+	for kind, target := range map[string]struct {
+		resource *schema.Resource
+		oldID    string
+		newID    string
+		path     string
+	}{
+		"vulnerability alerts": {resourceGithubRepositoryVulnerabilityAlerts(), "123", "123", "vulnerability-alerts"},
+		"security updates":     {resourceGithubRepositoryDependabotSecurityUpdates(), "before", "after", "automated-security-fixes"},
+	} {
+		for _, enabled := range []bool{true, false} {
+			t.Run(fmt.Sprintf("%s/%t", kind, enabled), func(t *testing.T) {
+				t.Parallel()
+
+				var renamed atomic.Bool
+				mux := http.NewServeMux()
+				// The plan looks up the new name before the repository has it.
+				mux.HandleFunc("GET /repos/lab/after", func(w http.ResponseWriter, r *http.Request) {
+					if !renamed.Load() {
+						http.NotFound(w, r)
+						return
+					}
+					if err := json.NewEncoder(w).Encode(map[string]any{"id": 123}); err != nil {
+						t.Error(err)
+					}
+				})
+				mux.HandleFunc("GET /repos/lab/after/automated-security-fixes", func(w http.ResponseWriter, _ *http.Request) {
+					if err := json.NewEncoder(w).Encode(map[string]any{"enabled": enabled, "paused": false}); err != nil {
+						t.Error(err)
+					}
+				})
+				mux.HandleFunc("PUT /repos/lab/after/"+target.path, func(w http.ResponseWriter, _ *http.Request) {
+					if !enabled {
+						t.Error("the update turned the setting on")
+					}
+					w.WriteHeader(http.StatusNoContent)
+				})
+				mux.HandleFunc("DELETE /repos/lab/after/vulnerability-alerts", func(w http.ResponseWriter, _ *http.Request) {
+					if enabled {
+						t.Error("the update turned alerts off")
+					}
+					w.WriteHeader(http.StatusNoContent)
+				})
+				// GitHub answers 422 while vulnerability alerts are off.
+				mux.HandleFunc("DELETE /repos/lab/after/automated-security-fixes", func(w http.ResponseWriter, _ *http.Request) {
+					t.Error("unexpected request to turn security updates off")
+					w.WriteHeader(http.StatusUnprocessableEntity)
+				})
+				server := httptest.NewServer(mux)
+				defer server.Close()
+				meta := &Owner{name: "lab", v3client: mustCreateTestGitHubClient(t, server.URL+"/")}
+
+				state := &terraform.InstanceState{ID: target.oldID, Attributes: map[string]string{
+					"id": target.oldID, "repository": "before", "repository_id": "123", "enabled": strconv.FormatBool(enabled),
+				}}
+				config := terraform.NewResourceConfigRaw(map[string]any{"repository": "after", "enabled": enabled})
+				diff, err := target.resource.Diff(t.Context(), state, config, meta)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if diff.RequiresNew() {
+					t.Fatal("the rename replaces the resource")
+				}
+				renamed.Store(true)
+				got, diags := target.resource.Apply(t.Context(), state, diff, meta)
+				if diags.HasError() {
+					t.Fatal(diags)
+				}
+				want := strconv.FormatBool(enabled)
+				if got.ID != target.newID || got.Attributes["repository"] != "after" || got.Attributes["enabled"] != want {
+					t.Fatalf("state = %s %v", got.ID, got.Attributes)
+				}
+			})
+		}
 	}
 }

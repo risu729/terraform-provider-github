@@ -1,8 +1,16 @@
 diff --git a/github/resource_github_repository_dependabot_security_updates.go b/github/resource_github_repository_dependabot_security_updates.go
-index 85a49bb..2b0e128 100644
+index 85a49bb..94eaa09 100644
 --- a/github/resource_github_repository_dependabot_security_updates.go
 +++ b/github/resource_github_repository_dependabot_security_updates.go
-@@ -20,7 +20,6 @@ func resourceGithubRepositoryDependabotSecurityUpdates() *schema.Resource {
+@@ -3,6 +3,7 @@ package github
+ import (
+ 	"context"
+
++	"github.com/google/go-github/v92/github"
+ 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+ )
+
+@@ -20,7 +21,6 @@ func resourceGithubRepositoryDependabotSecurityUpdates() *schema.Resource {
  			"repository": {
  				Type:        schema.TypeString,
  				Required:    true,
@@ -10,7 +18,7 @@ index 85a49bb..2b0e128 100644
  				Description: "The GitHub repository.",
  			},
  			"enabled": {
-@@ -29,6 +28,8 @@ func resourceGithubRepositoryDependabotSecurityUpdates() *schema.Resource {
+@@ -29,6 +29,8 @@ func resourceGithubRepositoryDependabotSecurityUpdates() *schema.Resource {
  				Description: "The state of the automated security fixes.",
  			},
  		},
@@ -19,7 +27,17 @@ index 85a49bb..2b0e128 100644
  	}
  }
 
-@@ -47,6 +48,8 @@ func resourceGithubRepositoryDependabotSecurityUpdatesCreateOrUpdate(d *schema.R
+@@ -43,10 +45,17 @@ func resourceGithubRepositoryDependabotSecurityUpdatesCreateOrUpdate(d *schema.R
+ 	if enabled {
+ 		_, err = client.Repositories.EnableAutomatedSecurityFixes(ctx, owner, repoName)
+ 	} else {
+-		_, err = client.Repositories.DisableAutomatedSecurityFixes(ctx, owner, repoName)
++		// GitHub rejects the DELETE while vulnerability alerts are off.
++		var fixes *github.AutomatedSecurityFixes
++		fixes, _, err = client.Repositories.GetAutomatedSecurityFixes(ctx, owner, repoName)
++		if err == nil && fixes.GetEnabled() {
++			_, err = client.Repositories.DisableAutomatedSecurityFixes(ctx, owner, repoName)
++		}
  	}
 
  	if err != nil {
