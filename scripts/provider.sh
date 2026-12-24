@@ -108,7 +108,8 @@ check)
 test)
 	unset TF_ACC
 	# Upstream HTTP-date tests use local wall time with a GMT suffix.
-	TZ=UTC CGO_ENABLED=0 go test -mod=readonly -skip '^TestAcc' -count=1 ./...
+	# The same -trimpath as in package lets that build reuse the compiled packages.
+	TZ=UTC CGO_ENABLED=0 go test -mod=readonly -trimpath -skip '^TestAcc' -count=1 ./...
 	printf '%s\n' v1.0.0 v1.0.0-rc.1 v01.0.0 invalid v1.1.0 | release_index >"${tree}/test-index"
 	grep -Fxq '{"versions":{"1.0.0":{},"1.1.0":{}}}' "${tree}/test-index"
 	package 0.0.0 "${tree}/sample" linux_amd64
