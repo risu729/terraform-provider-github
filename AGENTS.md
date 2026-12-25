@@ -17,8 +17,11 @@ Keep examples synthetic and free of private infrastructure and credentials.
   account in unit tests.
 - Keep workflow permissions scoped to individual jobs. Never publish from a PR.
 - Send one reviewable concern per pull request. Record validation and its
-  limits, obtain an independent review and resolve findings. Squash only
-  up-to-date branches with passing checks and explicit merge authorization.
+  limits, obtain an independent review and resolve findings. Then
+  squash-merge without asking the owner, once the branch is up to date and its
+  checks pass, even if the merge [publishes a release](README.md#publishing).
+  The weekly Renovate update of [upstream.lock](upstream.lock) still needs the
+  owner's explicit authorization.
 
 ## Issue labels
 
