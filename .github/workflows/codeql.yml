@@ -36,7 +36,7 @@ jobs:
       - uses: jdx/mise-action@v5.7.0
         if: ${{ matrix.language == 'go' }}
         with:
-          version: 2026.12.15
+          version: 2026.12.16
       - uses: github/codeql-action/init@v4.39.7
         with:
           languages: ${{ matrix.language }}
