@@ -5,7 +5,7 @@ min_version = "2026.12.11"
 [tools]
 go = "1.27.5"
 golangci-lint = "2.16.0"
-hk = "2.19.0"
+hk = "2.20.0"
 node = "26.15.1"
 "npm:semantic-release" = "26.0.3"
 oxlint = "1.100.0"
